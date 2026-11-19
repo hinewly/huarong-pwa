@@ -1,7 +1,7 @@
 /* 华容道 · DaoBox 家族（v0.1.0） */
 "use strict";
 
-var APP_VERSION = "v0.1.1";
+var APP_VERSION = "v0.1.2";
 var STORE_KEY = "dbyrd-save";
 
 var mode = "number";        // number | classic
@@ -430,8 +430,8 @@ function boot() {
     if ("caches" in window) {
       caches.keys().then(function (keys) {
         return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-      }).finally(function () { location.reload(); });
-    } else { location.reload(); }
+      }).finally(function () { location.replace(location.pathname + (location.search ? location.search + "&" : "?") + "_t=" + Date.now()); });
+    } else { location.replace(location.pathname + (location.search ? location.search + "&" : "?") + "_t=" + Date.now()); }
   });
   $("lock-close").addEventListener("click", function () { $("time-lock").classList.add("hidden"); });
   $("btn-restart").addEventListener("click", function () {
