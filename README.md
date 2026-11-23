@@ -4,7 +4,7 @@ DaoBox 家族子应用，**益智类**华容道游戏（中老年 + 全年龄）
 
 - 国内站：https://huarong.daobox.net.cn
 - 海外站：huarong.daobox.app（worker 配置已备好，暂缓部署）
-- 统一账号 / 时长体系：portal.js（游客 30 分钟/天、注册 60 分钟/天）
+- 统一账号 / 时长体系：portal.js（游客 10 分钟/天、注册免费用户 20 分钟/天，会员不限时）
 
 ## 玩法
 
