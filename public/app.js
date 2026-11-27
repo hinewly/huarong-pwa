@@ -1,7 +1,7 @@
 /* 华容道 · DaoBox 家族（v0.1.0） */
 "use strict";
 
-var APP_VERSION = "v0.1.5";
+var APP_VERSION = "v0.1.6";
 var STORE_KEY = "dbyrd-save";
 
 var mode = "number";        // number | classic
@@ -20,19 +20,91 @@ var dirPadEl = null;
 var dirPadTimer = null;
 
 var best = { num: {}, classic: {} };
+var sync = null;
 
 function $(id) { return document.getElementById(id); }
 function boardEl() { return $("board"); }
 
 /* ---------- 存档 ---------- */
+function cleanBestMap(src) {
+  var out = {};
+  if (!src || typeof src !== "object") return out;
+  Object.keys(src).forEach(function (key) {
+    var n = parseInt(src[key], 10);
+    if (Number.isFinite(n) && n > 0) out[key] = n;
+  });
+  return out;
+}
+
+function collectState() {
+  return { records: { num: cleanBestMap(best.num), classic: cleanBestMap(best.classic) } };
+}
+
+function readLegacyState() {
+  try {
+    var d = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (!d || typeof d !== "object") return null;
+    return {
+      records: { num: cleanBestMap(d.num), classic: cleanBestMap(d.classic) }
+    };
+  } catch (err) { return null; }
+}
+
+function mergeBest(local, remote) {
+  var out = {};
+  var l = cleanBestMap(local);
+  var r = cleanBestMap(remote);
+  Object.keys(l).forEach(function (key) {
+    out[key] = r[key] ? Math.min(l[key], r[key]) : l[key];
+  });
+  Object.keys(r).forEach(function (key) { if (!out[key]) out[key] = r[key]; });
+  return out;
+}
+
+function mergeState(local, remote) {
+  local = local || {};
+  remote = remote || {};
+  return {
+    records: {
+      num: mergeBest(local.records && local.records.num, remote.records && remote.records.num),
+      classic: mergeBest(local.records && local.records.classic, remote.records && remote.records.classic)
+    }
+  };
+}
+
+function applyState(d) {
+  d = d || {};
+  best.num = cleanBestMap(d.records && d.records.num);
+  best.classic = cleanBestMap(d.records && d.records.classic);
+  updateHud();
+}
+
+function initSync() {
+  if (sync || !window.DaoBoxCloud) return;
+  sync = window.DaoBoxCloud.create({
+    app: "huarong",
+    schemaVersion: 1,
+    readLegacy: readLegacyState,
+    collect: collectState,
+    apply: applyState,
+    merge: mergeState,
+    isEmpty: function (d) {
+      return !d || !Object.keys(cleanBestMap(d.records && d.records.num)).length &&
+        !Object.keys(cleanBestMap(d.records && d.records.classic)).length;
+    }
+  });
+}
+
 function saveGame() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(best)); } catch (err) {}
+  if (sync) sync.save(collectState());
+  else {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(best)); } catch (err) {}
+  }
 }
 function loadGame() {
-  try {
-    var d = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-    if (d && typeof d === "object") { best.num = d.num || {}; best.classic = d.classic || {}; }
-  } catch (err) {}
+  initSync();
+  var d = sync ? sync.read() : readLegacyState();
+  if (d) applyState(d);
 }
 function bestKey() { return mode === "number" ? String(numSize) : layoutKey; }
 function bestVal() { return (mode === "number" ? best.num : best.classic)[bestKey()] || null; }
@@ -458,5 +530,6 @@ function boot() {
 
   loadGame();
   newNumericGame();
+  if (sync) sync.start();
 }
 document.addEventListener("DOMContentLoaded", boot);
